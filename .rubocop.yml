@@ -8,3 +8,33 @@ Style/StringLiterals:
 
 Style/StringLiteralsInInterpolation:
   EnforcedStyle: double_quotes
+
+# A method that maps the fields of a format one by one is long by nature.
+Metrics/MethodLength:
+  CountAsOne: [array, hash, heredoc, method_call]
+  Max: 15
+
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+
+# Formulas of a numerical library have many operands.
+Metrics/AbcSize:
+  Max: 30
+  Exclude:
+    - "test/**/*"
+
+Metrics/BlockLength:
+  Exclude:
+    - "test/**/*"
+    - "*.gemspec"
+
+Metrics/ClassLength:
+  Exclude:
+    - "test/**/*"
+
+# a * b + c * d is not ambiguous in the formulas of a numerical library.
+Lint/AmbiguousOperatorPrecedence:
+  Enabled: false
+
+Naming/MethodParameterName:
+  AllowedNames: [a, b, k, s]
