@@ -50,4 +50,35 @@ class ReadsbTest < Test::Unit::TestCase
       assert_raise(AdsbFov::Readsb::FormatError) { AdsbFov::Readsb.trace(document) }
     end
   end
+
+  # Made up too, as of /v2.
+  ANSWER = {
+    "now" => 1_800_000_000_500,
+    "ac" => [
+      { "hex" => "abc123", "type" => "adsb_icao", "flight" => "TST123  ", "r" => "JA000X", "t" => "B789",
+        "dbFlags" => 1, "alt_baro" => 10_000, "alt_geom" => 10_500, "gs" => 400.0, "track" => 90.0,
+        "baro_rate" => 600, "geom_rate" => 660, "lat" => 35.0, "lon" => 139.0, "seen_pos" => 2.5 },
+      { "hex" => "abc124", "type" => "mlat", "alt_baro" => "ground", "lat" => 35, "lon" => 139, "seen_pos" => 0 },
+      { "hex" => "abc125", "type" => "mode_s", "alt_baro" => 10_000 }
+    ]
+  }.freeze
+
+  test "the aircraft around" do
+    one, ground, *others = AdsbFov::Readsb.snapshot(JSON.generate(ANSWER))
+    assert_empty(others) # one has no place
+    assert_equal(["abc123", "JA000X", [:military]], one.aircraft.to_h.values_at(:hex, :registration, :flags))
+    fix = one.fixes.first
+    assert_equal([1_799_999_998.0, :adsb, "TST123"], [fix.time, fix.source, fix.callsign])
+    assert_in_delta(152.4, fix.altitude_difference, 1e-6)
+    assert_in_delta(3.3528, fix.vertical_rate, 1e-6)
+    assert_equal([true, nil, :mlat], [ground.fixes[0].on_ground?, ground.fixes[0].pressure_altitude_m,
+                                      ground.fixes[0].source])
+  end
+
+  test "what is not an answer of /v2" do
+    ["", "[]", "{}", ANSWER.merge("ac" => nil), ANSWER.merge("ac" => [{ "lat" => 1, "lon" => 2 }]),
+     ANSWER.merge("ac" => [ANSWER["ac"][0].merge("alt_geom" => "high")])].each do |document|
+      assert_raise(AdsbFov::Readsb::FormatError) { AdsbFov::Readsb.snapshot(document) }
+    end
+  end
 end
