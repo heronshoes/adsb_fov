@@ -15,7 +15,7 @@ module AdsbFov
   class View
     # Points on each side of the image for the cone, and what is added to it
     # for the image between them and the refraction [deg].
-    POINTS = 16
+    POINTS = 48
     MARGIN_DEG = 1.0
 
     attr_reader :observer, :camera
@@ -24,13 +24,18 @@ module AdsbFov
     # within which the whole image is [deg].
     attr_reader :center, :radius_deg
 
+    # The lowest elevation of the image [deg].
+    attr_reader :lowest_deg
+
     def initialize(observer:, camera:)
       @observer = observer
       @camera = camera
       width, height = camera.image_size
       @center = toward((width - 1) / 2.0, (height - 1) / 2.0) or
         raise ArgumentError, "the center of the image is outside the lens model"
-      @radius_deg = edge(width, height).map { |vertex| Vector3.angle(@center, vertex) }.max + MARGIN_DEG
+      @edge = edge(width, height).freeze
+      @radius_deg = @edge.map { |vertex| Vector3.angle(@center, vertex) }.max + MARGIN_DEG
+      @lowest_deg = Math.asin(@edge.map(&:last).min.clamp(-1.0, 1.0)) * RAD2DEG
       freeze
     end
 
@@ -41,11 +46,23 @@ module AdsbFov
       el_deg = direction.el_deg + Refraction.angle(direction.el_deg, state.altitude_m - observer.height_m)
       Position.new(time:, aircraft: track.aircraft, pixel: camera.sky_to_pixel(direction.az_deg, el_deg),
                    error_deg: Uncertainty.angle(state, direction), **direction.to_h, el_deg:,
-                   **state.to_h.slice(:callsign, :altitude_m, :ground_speed, :source, :altitude_source, :fix_age))
+                   **state.to_h.except(:time, :position, :velocity))
     end
 
     # The angle of a Position from the cone around the image [deg], 0 in it.
     def angle_off(position) = [Vector3.angle(center, position.unit_vector) - radius_deg, 0.0].max
+
+    # Whether a Direction is on the image or not farther than +angle+ [deg]
+    # from its edge (or MARGIN_DEG more).
+    def near?(direction, angle)
+      return true if camera.sky_to_pixel(direction.az_deg, direction.el_deg)
+
+      vector = direction.unit_vector
+      angle += MARGIN_DEG
+      return false if Vector3.angle(center, vector) > radius_deg + angle
+
+      @edge.any? { |vertex| Vector3.angle(vertex, vector) <= angle }
+    end
 
     private
 

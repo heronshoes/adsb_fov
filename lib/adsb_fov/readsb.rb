@@ -30,11 +30,36 @@ module AdsbFov
       raise FormatError, "invalid trace: #{e.message[0, 200]}"
     end
 
-    def aircraft(document)
+    def aircraft(document, hex = document.fetch("icao"))
       flags = document["dbFlags"].to_i
-      Aircraft.new(hex: document.fetch("icao"), registration: document["r"], type: document["t"],
+      Aircraft.new(hex:, registration: document["r"], type: document["t"],
                    description: document["desc"], operator: document["ownOp"],
                    flags: AIRCRAFT_FLAGS.filter_map { |bit, name| name if flags.anybits?(bit) })
+    end
+
+    # The aircraft of an answer of /v2 (a JSON text, or the Hash of it), each
+    # a Track of the one Fix last reported. Those without a place are left out.
+    def snapshot(document)
+      document = JSON.parse(document) if document.is_a?(String)
+      raise FormatError, "not an answer of /v2" unless document.is_a?(Hash)
+
+      now = Float(document.fetch("now")) / 1000
+      document.fetch("ac").select { |item| item["lat"] && item["lon"] }.map do |item|
+        Track.new(aircraft: aircraft(item, item.fetch("hex")), fixes: [last_fix(item, now)])
+      end
+    rescue JSON::ParserError, KeyError, TypeError, ArgumentError, NoMethodError => e
+      raise FormatError, "invalid answer of /v2: #{e.message[0, 200]}"
+    end
+
+    # The Fix of an aircraft of /v2 at +now+ (Unix time).
+    def last_fix(item, now)
+      ground = item["alt_baro"] == "ground"
+      Fix.new(time: now - Float(item.fetch("seen_pos")), lat: Float(item["lat"]), lon: Float(item["lon"]),
+              altitude_m: scaled(item["alt_geom"], FOOT),
+              pressure_altitude_m: ground ? nil : scaled(item["alt_baro"], FOOT),
+              speed: scaled(item["gs"], KNOT), track_deg: item["track"],
+              vertical_rate: scaled(item["geom_rate"] || item["baro_rate"], FOOT_PER_MINUTE),
+              source: source_of(item["type"]), callsign: callsign(item), on_ground: ground)
     end
 
     # The Fix of a point of a trace that began at +start+ (Unix time).
@@ -61,8 +86,8 @@ module AdsbFov
       text unless text.nil? || text.empty?
     end
 
-    def scaled(value, unit) = value && value * unit
+    def scaled(value, unit) = value && Float(value) * unit
 
-    private_class_method :aircraft, :fix, :altitudes, :source_of, :callsign, :scaled
+    private_class_method :aircraft, :fix, :last_fix, :altitudes, :source_of, :callsign, :scaled
   end
 end

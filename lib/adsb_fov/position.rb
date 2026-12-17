@@ -17,11 +17,14 @@ module AdsbFov
   # source          :: :adsb, :mlat or another kind of the position
   # altitude_source :: :geometric, :corrected or :estimated (Fix)
   # fix_age         :: time to the nearer reported position [s]
+  # extrapolated    :: whether it is after the last reported position (Live)
   # error_deg       :: how far off the direction may be (Uncertainty) [deg]
   Position = Data.define(:time, :aircraft, :callsign, :pixel, :az_deg, :el_deg, :range_km, :az_rate, :el_rate,
-                         :altitude_m, :ground_speed, :source, :altitude_source, :fix_age, :error_deg) do
+                         :altitude_m, :ground_speed, :source, :altitude_source, :fix_age, :extrapolated,
+                         :error_deg) do
     include Bearing
 
     def on_image? = !pixel.nil?
+    def extrapolated? = extrapolated
   end
 end

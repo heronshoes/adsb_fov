@@ -82,4 +82,22 @@ class TrackTest < Test::Unit::TestCase
     assert_equal("ANA1", at(part, 7).callsign)
     assert_empty(track(turning(0)).slice(START + 1, START + 2).fixes)
   end
+
+  test "with a reach it goes straight on after the last fix" do
+    fixes = [turning(0), turning(10)]
+    track = AdsbFov::Track.new(aircraft: AdsbFov::Aircraft.new(hex: "abc123"), fixes:, reach: 15.0)
+    assert_equal([START..(START + 25)], track.spans)
+    state = at(track, 14)
+    assert_equal([true, 4.0], [state.extrapolated?, state.fix_age.round(3)])
+    assert_in_delta(0.5 * SPEED * RATE * 4**2, apart(state, turning(14)), 2)
+    assert_in_delta(0, apart(at(track, 10), turning(10)), 1e-3)
+    assert_not_nil(track.at(Time.at(track.spans.last.end)))
+    assert_nil(at(track, 26))
+    assert_nil(at(track.slice(START, START + 5), 6))
+    grounded = AdsbFov::Track.new(aircraft: track.aircraft, fixes: [*fixes, turning(20, on_ground: true)], reach: 15.0)
+    assert_nil(at(grounded, 22))
+    single = AdsbFov::Track.new(aircraft: track.aircraft, fixes: [turning(0, source: :mlat)], reach: 15.0)
+    assert_empty(single.spans)
+    assert_nil(at(single, 5))
+  end
 end
