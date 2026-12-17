@@ -47,6 +47,14 @@ module AdsbFov
     # The track with each fix replaced by what the block gives for it.
     def map_fixes(&) = self.class.new(aircraft:, fixes: fixes.map(&))
 
+    # The track of the fixes between two Unix times, the first one with the
+    # callsign known then.
+    def slice(from, to)
+      kept = fixes.select { |fix| fix.time.between?(from, to) }
+      kept[0] = kept[0].with(callsign: callsign_at(kept[0].time)) unless kept.empty?
+      self.class.new(aircraft:, fixes: kept)
+    end
+
     def inspect = "#<#{self.class} #{aircraft.hex} #{fixes.size} fixes>"
 
     private

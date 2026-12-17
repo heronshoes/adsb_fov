@@ -66,4 +66,11 @@ class TrackTest < Test::Unit::TestCase
     assert_equal(%w[ANA1 ANA1 ANA2], [2, 12, 18].map { |seconds| at(track, seconds).callsign })
     assert_nil(at(track(turning(0), turning(5)), 2).callsign)
   end
+
+  test "a slice keeps the callsign reported before it" do
+    part = track(turning(0, callsign: "ANA1"), turning(5), turning(10), turning(15)).slice(START + 4, START + 10)
+    assert_equal([START + 5, START + 10], part.fixes.map(&:time))
+    assert_equal("ANA1", at(part, 7).callsign)
+    assert_empty(track(turning(0)).slice(START + 1, START + 2).fixes)
+  end
 end
