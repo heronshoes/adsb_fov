@@ -12,5 +12,10 @@ end
 
 require_relative "adsb_fov/vector3"
 require_relative "adsb_fov/wgs84"
+require_relative "adsb_fov/hermite"
 require_relative "adsb_fov/direction"
 require_relative "adsb_fov/observer"
+require_relative "adsb_fov/aircraft"
+require_relative "adsb_fov/fix"
+require_relative "adsb_fov/state"
+require_relative "adsb_fov/track"
