@@ -21,7 +21,7 @@ class AltitudeCorrectionTest < Test::Unit::TestCase
   test "the aircraft's own difference comes first" do
     fixes = corrected(fix(0, 9500.0, 150.0), fix(100, 9600.0), fix(500, 9600.0))
     assert_equal([9650.0, 9750.0, 9810.0], fixes.map(&:altitude_m))
-    assert_equal(%i[geometric corrected corrected], fixes.map(&:altitude_source))
+    assert_equal(%i[geometric corrected estimated], fixes.map(&:altitude_source))
   end
 
   test "the median of the others about the altitude" do

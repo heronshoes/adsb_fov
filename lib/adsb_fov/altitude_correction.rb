@@ -36,10 +36,10 @@ module AdsbFov
     private
 
     def fill(fix, reported)
-      difference = own(reported, fix.time) || around(fix)
-      return fix unless difference
-
-      fix.with(altitude_m: fix.pressure_altitude_m + difference, altitude_source: :corrected)
+      difference = own(reported, fix.time)
+      altitude_source = difference ? :corrected : :estimated
+      difference ||= around(fix)
+      difference ? fix.with(altitude_m: fix.pressure_altitude_m + difference, altitude_source:) : fix
     end
 
     # {[layer, period] => the median of the aircraft there}, an aircraft

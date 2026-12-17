@@ -7,8 +7,10 @@ module AdsbFov
   # time                :: Unix time [s], a Float
   # lat, lon            :: [deg]
   # altitude_m          :: height above the ellipsoid [m]
-  # altitude_source     :: :geometric as reported, :corrected from the
-  #                        pressure altitude (AltitudeCorrection), or nil
+  # altitude_source     :: :geometric as reported, or made from the pressure
+  #                        altitude (AltitudeCorrection) by what the aircraft
+  #                        itself reported (:corrected) or by the others
+  #                        (:estimated), or nil
   # pressure_altitude_m :: altitude of the standard atmosphere [m]
   # speed               :: ground speed [m/s]
   # track_deg           :: direction of the motion, from the true north [deg]
