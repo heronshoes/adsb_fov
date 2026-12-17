@@ -3,7 +3,7 @@
 module AdsbFov
   # How far off the direction of a State may be: about 9 in 10 are within.
   #
-  # The errors [m] were measured on the aircraft within 150 km of Tokyo on
+  # The errors [m] were measured on the aircraft within 150 km of a place in Japan on
   # 2026-12-04, except that of the ADS-B positions, which is a guess from
   # their stated accuracy. The delay of the positions, up to 1 s or so
   # along the track, is not counted.
