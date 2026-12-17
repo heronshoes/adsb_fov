@@ -7,7 +7,7 @@ open flight data (ADS-B) of [adsb.lol](https://www.adsb.lol/).
 The matching of the aircraft with detected trails of light belongs to the software that uses
 AdsbFov.
 
-This gem is under development: nothing but the skeleton is here yet.
+This gem is under development. Past nights work; the live data do not yet.
 
 ## Installation
 
@@ -19,6 +19,54 @@ gem "adsb_fov", path: "../adsb_fov"
 ```
 
 Ruby 3.2 or later.
+
+## Usage
+
+```ruby
+require "adsb_fov"
+
+# elevation_m: above the sea; geoid_m: of the geoid above the ellipsoid there
+observer = AdsbFov::Observer.new(lat: 35.68, lon: 139.77, elevation_m: 40, geoid_m: 37)
+range    = Time.utc(2026, 12, 4, 9)..Time.utc(2026, 12, 4, 10)
+
+store = AdsbFov::TrackStore.new(observer:)
+store.days_of(range).each { |day| store.fetch(day) }  # once a day of data: 3.4 GB pass by
+
+finder = AdsbFov::Finder.new(observer:, camera:, tracks: store.tracks(range))
+passes = finder.passes(range)         # => [AdsbFov::Pass, ...] over the image
+
+pass = passes.first
+pass.callsign                         # => "ANA891"
+pass.aircraft.registration            # => "JA887A"
+pass.aircraft.type                    # => "B789"
+pass.start_time; pass.end_time        # when it enters and leaves the image
+
+pos = pass.at(pass.start_time + 3.2)  # any time within the pass, or around it
+pos.pixel                             # => [x, y], or nil off the image
+pos.az_deg; pos.el_deg; pos.range_km; pos.angular_speed
+
+finder.at(Time.utc(2026, 12, 4, 9, 24, 28))  # => [AdsbFov::Position, ...] on the image then
+finder.unlocated(range)               # aircraft on the image, but not sure where
+finder.coverage(range)                # the parts of the range with data
+```
+
+The archive of a day (of UTC) is out about 03:30 UTC the day after. The traces within
+150 km are kept in `$XDG_CACHE_HOME/adsb_fov` (or `~/.cache/adsb_fov`), about 20 MB a day.
+
+The camera is any object with these methods, e.g. a `SatFov::Camera`:
+
+```ruby
+camera.sky_to_pixel(az, el)   # => [x, y], or nil off the image
+camera.pixel_to_sky(x, y)     # => [az, el]
+camera.image_size             # => [width, height]
+```
+
+Directions are the azimuth (north 0°, east 90°) and the apparent elevation, in degrees.
+
+Where the direction of an aircraft may be farther off than `max_error_deg:` (0.5°), no
+position is given. This leaves out most aircraft that do not tell their positions but are
+located by the receivers (MLAT), unless they are far. No pass does not mean that a light is
+not an aircraft: not all of them are in the data.
 
 ## Development
 

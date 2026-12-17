@@ -37,4 +37,4 @@ Lint/AmbiguousOperatorPrecedence:
   Enabled: false
 
 Naming/MethodParameterName:
-  AllowedNames: [a, b, k, s, to]
+  AllowedNames: [a, b, k, s, to, x, y, az, el]

@@ -1,6 +1,20 @@
 # frozen_string_literal: true
 
 module AdsbFov
+  # The methods of anything with az_deg, el_deg, az_rate and el_rate (the
+  # rates may be nil): Direction and Position.
+  module Bearing
+    # Angular speed on the sky [deg/s], or nil without the rates.
+    def angular_speed
+      return nil unless az_rate && el_rate
+
+      Math.hypot(az_rate * Math.cos(el_deg * DEG2RAD), el_rate)
+    end
+
+    # Unit vector toward the direction in the east-north-up frame.
+    def unit_vector = Vector3.from_az_el(az_deg, el_deg)
+  end
+
   # Direction of an aircraft seen from an observer.
   #
   # az_deg   :: azimuth, north 0 deg, east 90 deg [deg]
@@ -13,11 +27,6 @@ module AdsbFov
       super
     end
 
-    # Angular speed on the sky [deg/s], or nil without the rates.
-    def angular_speed
-      return nil unless az_rate && el_rate
-
-      Math.hypot(az_rate * Math.cos(el_deg * DEG2RAD), el_rate)
-    end
+    include Bearing
   end
 end
