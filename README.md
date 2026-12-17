@@ -68,6 +68,25 @@ position is given. This leaves out most aircraft that do not tell their position
 located by the receivers (MLAT), unless they are far. No pass does not mean that a light is
 not an aircraft: not all of them are in the data.
 
+## Accuracy
+
+Compared with lights that were judged by eye to be aircraft, on the recordings of two
+evenings in Japan (ATOM Cam, 1920x1080, about 20 px per degree, the camera calibrated by
+the stars), by [tools/recorded_lights](tools/README.md):
+
+| | 2026-12-04, 18-22 h | 2026-11-30, 17:40-18:40 |
+|---|---|---|
+| lights with a pass within 6 px and 2 s | 67 of 70 | 25 of 27 |
+| across the way, median / 90 % | 1.7 / 3.1 px | 2.3 / 4.0 px |
+| along the way, median / 90 % | 0.15 / 0.41 s | 0.10 / 0.28 s |
+| the same lights, 5 or 10 minutes off | 0 of 70 | 0 of 27 |
+
+- The other 3 of 12-04 are one aircraft located by MLAT, in `unlocated`. The other 2 of
+  11-30 have no aircraft of the data within 10 degrees.
+- 6 satellites of 11-30 have no pass within 6 px and 2 s.
+- Lights seen only as short flashes are not counted: 1 of 12 on 11-30 has a pass, and most
+  of the others are likely to be satellites.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake` to

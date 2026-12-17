@@ -5,15 +5,15 @@ require "flat_camera"
 
 class FinderTest < Test::Unit::TestCase
   START = Time.utc(2026, 12, 4, 10)
-  OBSERVER = AdsbFov::Observer.new(lat: 35.0, lon: 139.0, elevation_m: 40, geoid_m: 37)
+  OBSERVER = AdsbFov::Observer.new(lat: 35.68, lon: 139.77, elevation_m: 40, geoid_m: 37)
   SPEED = 240.0
-  M_PER_DEG = 111_320 * Math.cos(35.1 * Math::PI / 180)
+  M_PER_DEG = 111_320 * Math.cos(35.78 * Math::PI / 180)
 
-  # Going east at 35.1 N (11 km north of the observer), over its meridian at
+  # Going east at 35.78 N (11 km north of the observer), over its meridian at
   # +over+ seconds from START.
-  def track(hex, over: 300, count: 61, lat: 35.1, height: 10_000.0, **)
+  def track(hex, over: 300, count: 61, lat: 35.78, height: 10_000.0, **)
     fixes = Array.new(count) do |i|
-      AdsbFov::Fix.new(time: START.to_f + i * 10, lat:, lon: 139 + (i * 10 - over) * SPEED / M_PER_DEG,
+      AdsbFov::Fix.new(time: START.to_f + i * 10, lat:, lon: 139.77 + (i * 10 - over) * SPEED / M_PER_DEG,
                        altitude_m: height, speed: SPEED, track_deg: 90.0, vertical_rate: 0.0, callsign: "T#{hex}", **)
     end
     AdsbFov::Track.new(aircraft: AdsbFov::Aircraft.new(hex:, registration: "JA#{hex}"), fixes:)
@@ -64,7 +64,7 @@ class FinderTest < Test::Unit::TestCase
   end
 
   test "the aircraft on the image at a time, the nearest first" do
-    finder = finder(track("far", lat: 35.12), track("near"), track("later", over: 500), track("behind", lat: 34.9))
+    finder = finder(track("far", lat: 35.8), track("near"), track("later", over: 500), track("behind", lat: 35.58))
     assert_equal(%w[near far], finder.at(START + 300).map { |position| position.aircraft.hex })
     assert_empty(finder.at(START - 10))
     assert_equal(%w[near far later], finder.passes(range).sort_by(&:start_time).map { |pass| pass.aircraft.hex }
@@ -93,7 +93,7 @@ class FinderTest < Test::Unit::TestCase
     random = Random.new(2)
     camera = FlatCamera.new(az: 40.0, el: 45.0, image_size: [400, 300])
     tracks = Array.new(60) do |i|
-      track(i.to_s, over: random.rand(0.0..600.0), lat: 35 + random.rand(0.02..0.15),
+      track(i.to_s, over: random.rand(0.0..600.0), lat: 35.68 + random.rand(0.02..0.15),
                     height: random.rand(500.0..12_000))
     end
     finder = finder(*tracks, camera:, max_error_deg: 90)

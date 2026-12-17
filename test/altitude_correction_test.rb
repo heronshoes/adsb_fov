@@ -6,7 +6,7 @@ class AltitudeCorrectionTest < Test::Unit::TestCase
   START = 1_800_003_600.0
 
   def fix(seconds, pressure, difference = nil)
-    AdsbFov::Fix.new(time: START + seconds, lat: 35.0, lon: 139.0, pressure_altitude_m: pressure,
+    AdsbFov::Fix.new(time: START + seconds, lat: 35.68, lon: 139.77, pressure_altitude_m: pressure,
                      altitude_m: difference && pressure + difference)
   end
 
