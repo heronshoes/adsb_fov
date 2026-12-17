@@ -1,0 +1,13 @@
+/.bundle/
+/.context/
+/.yardoc
+/_yardoc/
+/coverage/
+/data/
+/doc/
+/pkg/
+/spec/reports/
+/tmp/
+*.lock
+*.code-workspace
+CLAUDE.md
