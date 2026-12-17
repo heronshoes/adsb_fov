@@ -55,6 +55,15 @@ class TrackTest < Test::Unit::TestCase
     assert_nil(at(track, -1))
   end
 
+  test "there is a state at both ends of each span" do
+    track = track(turning(0.1), turning(10.3), turning(100.7), turning(110.9), turning(200))
+    assert_equal([[0.1, 10.3], [100.7, 110.9]],
+                 track.spans.map { |span| [span.begin, span.end].map { |time| (time - START).round(3) } })
+    track.spans.flat_map { |span| [span.begin, span.end] }.each { |time| assert_not_nil(track.at(Time.at(time))) }
+    assert_nil(at(track, 10.4))
+    assert_nil(at(track, 200))
+  end
+
   test "fixes are put in order and those of the same time left out" do
     track = track(turning(5), turning(0), turning(5).with(lat: 0.0))
     assert_equal([START, START + 5], track.fixes.map(&:time))

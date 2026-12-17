@@ -16,6 +16,9 @@ module AdsbFov
     # always for MLAT, which reports none and whose own estimate is rough.
     AROUND = 3
     REACH = 60.0
+    ROUNDING = 1e-5 # s
+    # From the surest.
+    ALTITUDE_SOURCES = %i[geometric corrected estimated].freeze
 
     attr_reader :aircraft, :fixes
 
@@ -31,8 +34,15 @@ module AdsbFov
     # The State at +time+ (a Time), or nil.
     def at(time)
       seconds = time.to_f
-      index = index_before(seconds)
-      state(time, index, seconds) if index && joined?(*fixes[index, 2])
+      index = joined_index(seconds)
+      state(time, index, seconds) if index
+    end
+
+    # The ranges of Unix time in which there is a State, in order.
+    def spans
+      fixes.slice_when { |one, other| !joined?(one, other) }.filter_map do |joined|
+        joined.first.time..joined.last.time if joined.size > 1
+      end
     end
 
     # The callsign at +seconds+ (Unix time): the last one reported until
@@ -59,12 +69,14 @@ module AdsbFov
 
     private
 
-    # The index of the last fix at or before +seconds+ that has one after it.
-    def index_before(seconds)
-      return if fixes.size < 2 || seconds < fixes.first.time || seconds > fixes.last.time
-
-      after = fixes.bsearch_index { |fix| fix.time > seconds } || (fixes.size - 1)
-      after - 1
+    # The index of the first of the two joined fixes around +seconds+, or
+    # nil. At a fix (to the rounding of a Time) either side of it will do.
+    def joined_index(seconds)
+      after = fixes.bsearch_index { |fix| fix.time > seconds } || fixes.size
+      [after - 1, after - 2, after].find do |index|
+        one, other = fixes[index, 2] unless index.negative?
+        other && seconds.between?(one.time - ROUNDING, other.time + ROUNDING) && joined?(one, other)
+      end
     end
 
     # Whether the aircraft is followed from the fix +one+ to the next, +other+.
@@ -75,7 +87,7 @@ module AdsbFov
     def state(time, index, seconds)
       between = fixes[index, 2]
       step = between[1].time - between[0].time
-      fraction = (seconds - between[0].time) / step
+      fraction = ((seconds - between[0].time) / step).clamp(0.0, 1.0)
       position, velocity = Hermite.interpolate(node(index) + node(index + 1), step, fraction)
       State.new(time:, position:, velocity:, altitude_m: altitude(between, fraction),
                 ground_speed: ground_speed(velocity, between[0]), callsign: callsign_at(seconds),
@@ -88,9 +100,7 @@ module AdsbFov
       from + (to - from) * fraction
     end
 
-    def altitude_source(between)
-      between.all? { |fix| fix.altitude_source == :geometric } ? :geometric : :corrected
-    end
+    def altitude_source(between) = between.map(&:altitude_source).max_by { |source| ALTITUDE_SOURCES.index(source) }
 
     # The speed along the ground at +fix+.
     def ground_speed(velocity, fix)
