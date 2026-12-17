@@ -34,5 +34,13 @@ module AdsbFov
     end
 
     def ecef_m = WGS84.ecef(lat, lon, altitude_m)
+
+    # The reported velocity [m/s] in the Earth-fixed frame, or nil.
+    def velocity
+      return unless speed && track_deg && vertical_rate
+
+      along = track_deg * DEG2RAD
+      Vector3.combine(WGS84.local_axes(lat, lon), [speed * Math.sin(along), speed * Math.cos(along), vertical_rate])
+    end
   end
 end

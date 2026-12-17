@@ -41,7 +41,7 @@ module AdsbFov
       el_deg = direction.el_deg + Refraction.angle(direction.el_deg, state.altitude_m - observer.height_m)
       Position.new(time:, aircraft: track.aircraft, pixel: camera.sky_to_pixel(direction.az_deg, el_deg),
                    error_deg: Uncertainty.angle(state, direction), **direction.to_h, el_deg:,
-                   **state.to_h.slice(:callsign, :altitude_m, :ground_speed, :source, :altitude_source, :fix_age))
+                   **state.to_h.except(:time, :position, :velocity))
     end
 
     # The angle of a Position from the cone around the image [deg], 0 in it.
