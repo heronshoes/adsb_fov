@@ -25,8 +25,8 @@ class ObserverTest < Test::Unit::TestCase
   end
 
   test "the rates are the differences of the directions" do
-    observer = AdsbFov::Observer.new(lat: 35, lon: 139, elevation_m: 40, geoid_m: 37)
-    position = AdsbFov::WGS84.ecef(35.1, 139.05, 10_000)
+    observer = AdsbFov::Observer.new(lat: 35.68, lon: 139.77, elevation_m: 40, geoid_m: 37)
+    position = AdsbFov::WGS84.ecef(35.78, 139.82, 10_000)
     velocity = [120.0, -150.0, 80.0]
     before, after = [-0.05, 0.05].map do |dt|
       observer.direction(AdsbFov::Vector3.add(position, AdsbFov::Vector3.scale(velocity, dt)))
@@ -38,8 +38,8 @@ class ObserverTest < Test::Unit::TestCase
   end
 
   test "the geoid must be given and the place is not shown" do
-    assert_raise(ArgumentError) { AdsbFov::Observer.new(lat: 35, lon: 139, elevation_m: 40) }
-    shown = AdsbFov::Observer.new(lat: 35.25, lon: 139, elevation_m: 40, geoid_m: 37).inspect
-    assert_not_match(/35\.25/, shown)
+    assert_raise(ArgumentError) { AdsbFov::Observer.new(lat: 35.68, lon: 139.77, elevation_m: 40) }
+    shown = AdsbFov::Observer.new(lat: 35.68, lon: 139.77, elevation_m: 40, geoid_m: 37).inspect
+    assert_not_match(/35\.68|139\.77/, shown)
   end
 end

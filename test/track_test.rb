@@ -10,14 +10,14 @@ class TrackTest < Test::Unit::TestCase
   RADIUS = 15_000.0
   RATE = SPEED / RADIUS
 
-  # The place on a turn to the left about (35, 139), on its tangent plane at
+  # The place on a turn to the left about (35.68, 139.77), on its tangent plane at
   # first order, and the track there.
   def turning(seconds, **)
     angle = RATE * seconds
     north = 110_940.6 + 2_000 * HEIGHT / 6_371_000 * 55.5
-    east = AdsbFov::WGS84::SEMI_MAJOR_M * Math.cos(35 * AdsbFov::DEG2RAD) * AdsbFov::DEG2RAD
-    AdsbFov::Fix.new(time: START + seconds, lat: 35 + RADIUS * Math.sin(angle) / north,
-                     lon: 139 + RADIUS * Math.cos(angle) / east, altitude_m: HEIGHT, speed: SPEED,
+    east = AdsbFov::WGS84::SEMI_MAJOR_M * Math.cos(35.68 * AdsbFov::DEG2RAD) * AdsbFov::DEG2RAD
+    AdsbFov::Fix.new(time: START + seconds, lat: 35.68 + RADIUS * Math.sin(angle) / north,
+                     lon: 139.77 + RADIUS * Math.cos(angle) / east, altitude_m: HEIGHT, speed: SPEED,
                      track_deg: -angle * AdsbFov::RAD2DEG % 360, vertical_rate: 0.0, **)
   end
 
