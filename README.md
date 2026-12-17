@@ -7,7 +7,8 @@ open flight data (ADS-B) of [adsb.lol](https://www.adsb.lol/).
 The matching of the aircraft with detected trails of light belongs to the software that uses
 AdsbFov.
 
-This gem is under development. Past nights work; the live data do not yet.
+This gem is under development. Past nights work; the live data have not been tried for a whole
+night yet.
 
 ## Installation
 
@@ -52,6 +53,41 @@ finder.coverage(range)                # the parts of the range with data
 
 The archive of a day (of UTC) is out about 03:30 UTC the day after. The traces within
 150 km are kept in `$XDG_CACHE_HOME/adsb_fov` (or `~/.cache/adsb_fov`), about 20 MB a day.
+
+### Live
+
+```ruby
+live = AdsbFov::Live.new(observer:, camera:)  # the key of ENV["ADSB_LOL_API_KEY"], if any
+
+now = Time.now
+live.passes((now - 30)..now)          # => [AdsbFov::Pass, ...], of the last 5 minutes at most
+live.unlocated((now - 30)..now)       # for no more requests
+live.camera = turned                  # when the camera has moved
+```
+
+The [API](https://api.adsb.lol) of adsb.lol takes 500 requests a day and 10 a minute without a
+key. A question takes about 3: one for the aircraft around, and one for each that may have
+been on the image. So ask when there is a light to name, once or twice, not all the time. In
+a simulation of three nights (17-06 h, 113 to 122 passes), asking once for each pass took about
+270 requests, every 30 s about 640, and every 10 s about 1600.
+
+`AdsbFov::Sources::Api::Halted` is raised when no more requests can be made for now. Ask again
+after its `#until` (nil: not before `Api#resume!`, e.g. with a new key, as one lasts 30 days):
+
+```ruby
+begin
+  live.passes(range)
+rescue AdsbFov::Sources::Api::Halted => e
+  e.until
+end
+```
+
+The last position is some seconds old. After it the aircraft is taken to go straight on, for
+15 s at most (`Position#extrapolated?`).
+
+The place of the observer is rounded to 0.1° in the requests.
+
+### Camera
 
 The camera is any object with these methods, e.g. a `SatFov::Camera`:
 
