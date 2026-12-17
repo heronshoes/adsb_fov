@@ -2,7 +2,7 @@
 
 # Compares the passes with the lights found in recorded videos. See the README.
 #
-#   ruby tools/recorded_lights/check.rb SITE.json LIGHTS.jsonl
+#   ruby tools/recorded_lights/check.rb SITE.json LIGHTS.jsonl [DIR]
 
 require "adsb_fov"
 require "sat_fov"
@@ -68,7 +68,7 @@ observer = AdsbFov::Observer.new(lat: site["lat"], lon: site["lon"], elevation_m
 lights = File.foreach(ARGV.fetch(1)).map { |line| Light.load(line) }
 first, last = lights.flat_map { |light| light.points.map(&:first) }.minmax
 range = (first - 900)..(last + 900)
-tracks = AdsbFov::TrackStore.new(observer:).tracks(range)
+tracks = AdsbFov::TrackStore.new(observer:, dir: ARGV[2]).tracks(range)
 found = lights.map(&:camera).uniq.to_h do |path|
   finder = AdsbFov::Finder.new(observer:, camera: SatFov::Camera.load(path), tracks:)
   [path, { passes: finder.passes(range), unlocated: finder.unlocated(range) }]

@@ -9,10 +9,11 @@ the nearest pass, across its way on the image [px] and along it [s]. The same li
 minutes earlier and later are the control, and so are those of other kinds (satellites).
 
 ```bash
-ruby -Ilib -I../sat_fov/lib tools/recorded_lights/check.rb SITE.json LIGHTS.jsonl
+ruby -Ilib -I../sat_fov/lib tools/recorded_lights/check.rb SITE.json LIGHTS.jsonl [DIR]
 ```
 
-- It needs sat_fov for the cameras, and the tracks of the days (`TrackStore#fetch`).
+- It needs sat_fov for the cameras, and the tracks of the days (`TrackStore#fetch`) in DIR (default: that of
+  `TrackStore`).
 - `SITE.json`: `{"lat": 35.68, "lon": 139.77, "elev": 40, "geoid": 37}`, the heights in m:
   above the sea level, and of the geoid.
 - `LIGHTS.jsonl`: a light a line,
