@@ -42,14 +42,14 @@ class ApiTest < Test::Unit::TestCase
   def halted(api = self.api(ok)) = assert_raise(Api::Halted) { api.point(35.7, 139.8, 60) }
 
   test "what is asked for" do
-    api = api(ok("a", x_ratelimit_remaining: "498"), ok(Zlib.gzip("b")), [404, {}, ""], key: "secret")
+    api = api(ok("a"), ok(Zlib.gzip("b")), [404, {}, ""], key: "secret")
     assert_equal("a", api.point(35.7, 139.8, 60))
     assert_equal("b", api.recent("850e36"))
     assert_nil(api.recent("850e37"))
     assert_equal(%w[/v2/point/35.7/139.8/60 /1/trace/recent/850e36 /1/trace/recent/850e37],
                  @server.asked.map { |uri, _| uri.delete_prefix("https://api.adsb.lol") })
     assert_equal(%w[secret], @server.asked.map { |_, headers| headers["x-api-key"] }.uniq)
-    assert_equal([3, 498], [api.requests, api.remaining])
+    assert_equal([3, 497], [api.requests, api.remaining])
     assert_not_include(api.inspect, "secret")
   end
 
@@ -106,5 +106,43 @@ class ApiTest < Test::Unit::TestCase
     api = api(ok(x_ratelimit_remaining: "10", x_ratelimit_reset: "3600"), reserve: 10)
     assert_equal("{}", api.point(35.7, 139.8, 60))
     assert_equal(START + 3600, halted(api).until)
+  end
+
+  test "with a key the requests left are counted here, for all the processes" do
+    api = api(ok, Net::OpenTimeout.new, ok, key: "secret")
+    assert_equal(500, api.remaining)
+    api.point(35.7, 139.8, 60)
+    assert_equal(499, api.remaining)
+    api.recent("850e36") # by two requests
+    other = api(ok, key: "secret", per_day: 1000)
+    assert_equal([497, 997], [api.remaining, other.remaining])
+    other.point(35.7, 139.8, 60)
+    assert_equal(496, api.remaining)
+    @now = Time.utc(2026, 12, 18)
+    assert_equal(500, api.remaining)
+    assert_not_include(File.read(File.join(@dir, "api", "COUNT")), "secret")
+  end
+
+  test "with a key the last requests of the day are left until the next, of UTC" do
+    api = api(ok, ok, ok, key: "secret", per_day: 12)
+    2.times { assert_equal("{}", api.point(35.7, 139.8, 60)) }
+    assert_equal(Time.utc(2026, 12, 18), halted(api).until)
+    assert_equal([10, 2], [api.remaining, @server.asked.size])
+    @now = Time.utc(2026, 12, 18)
+    api.point(35.7, 139.8, 60)
+    assert_equal(11, api.remaining)
+  end
+
+  test "with a key too the server is believed when it tells" do
+    api = api(ok(x_ratelimit_remaining: "42"), key: "secret")
+    api.point(35.7, 139.8, 60)
+    assert_equal(42, api.remaining)
+  end
+
+  test "without a key only the server tells the requests left" do
+    api = api(ok, ok(x_ratelimit_remaining: "498"), ok)
+    left = Array.new(3) { api.point(35.7, 139.8, 60) && api.remaining }
+    assert_equal([nil, 498, 498], left)
+    assert_path_not_exist(File.join(@dir, "api", "COUNT"))
   end
 end

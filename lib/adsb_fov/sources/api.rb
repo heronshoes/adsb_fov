@@ -10,7 +10,8 @@ require "zlib"
 module AdsbFov
   module Sources
     # The live API of adsb.lol (https://api.adsb.lol), by the number of its
-    # requests: 500 a day and 10 a minute without a key.
+    # requests: 500 a day and 10 a minute without a key. With one the server
+    # does not tell how many are left, so they are counted here (DayCount).
     #
     #   api = AdsbFov::Sources::Api.new   # the key of ENV["ADSB_LOL_API_KEY"], if any
     #   api.point(35.7, 139.8, 60)        # => JSON text of the aircraft there now
@@ -30,6 +31,7 @@ module AdsbFov
       KEY = "ADSB_LOL_API_KEY"
       PAUSE = 60 # s
       TRIES = 3
+      PER_DAY = 500 # without a key, and with an anonymous one
       ADDRESS = /\A\h{6}\z/ # of ICAO
       REFUSED = [401, 403].freeze
       OPTIONS = { open_timeout: 4, read_timeout: 15, ignore_eof: false }.freeze
@@ -46,25 +48,30 @@ module AdsbFov
         end
       end
 
-      # Requests made by this object, and those left of the day by the last
-      # answer that told it (nil before).
-      attr_reader :requests, :remaining
+      # Requests made by this object.
+      attr_reader :requests
 
       # dir       :: for the file of the halt; $XDG_CACHE_HOME/adsb_fov or
       #              ~/.cache/adsb_fov if nil
+      # per_day   :: requests a day the key is good for; not used without a key
       # reserve   :: requests of the day not to use
       # transport :: called with the URI and the headers, gives the status, the
       #              headers (a Hash, small letters) and the body (for tests)
-      def initialize(key: ENV.fetch(KEY, nil), dir: nil, reserve: 10, transport: method(:http_get),
-                     clock: -> { Time.now })
+      def initialize(key: ENV.fetch(KEY, nil), dir: nil, per_day: PER_DAY, reserve: 10,
+                     transport: method(:http_get), clock: -> { Time.now })
         @key = key unless key.to_s.empty?
         @dir = dir || File.join(ENV.fetch("XDG_CACHE_HOME") { File.expand_path("~/.cache") }, "adsb_fov")
         @reserve = reserve
         @transport = transport
         @clock = clock
         @servers = Servers.new
+        @day_count = DayCount.new(File.join(@dir, "api", "COUNT"), per_day:, clock:) if @key
         @requests = 0
       end
+
+      # Requests left of the day: by the last answer that told it (nil before),
+      # or with a key by the count of those made with one from this +dir+.
+      def remaining = @told || @day_count&.left
 
       # The aircraft within +radius+ nautical miles (250 at most) of a place.
       def point(lat, lon, radius) = get("/v2/point/#{lat}/#{lon}/#{radius}", "point")
@@ -99,6 +106,7 @@ module AdsbFov
         tries = 0
         begin
           @requests += 1
+          @day_count&.add
           @transport.call(uri, headers)
         rescue *HTTP::NETWORK_ERRORS => e
           retry if (tries += 1) < TRIES
@@ -122,14 +130,14 @@ module AdsbFov
         body.dup.force_encoding(Encoding::UTF_8)
       end
 
-      # Not all answers tell how many are left.
+      # Not all answers tell how many are left; those to a key do not.
       def count(headers)
-        left = headers["x-ratelimit-remaining"] or return
-        @remaining = left.to_i
-        return if @remaining > @reserve
+        told = headers["x-ratelimit-remaining"]
+        seconds = told ? headers["x-ratelimit-reset"].to_i.nonzero? || 3600 : @day_count&.seconds_left
+        return unless seconds
 
-        seconds = headers["x-ratelimit-reset"].to_i
-        write_halt("#{@remaining} requests left of the day", seconds.positive? ? seconds : 3600)
+        @told = told&.to_i
+        write_halt("#{remaining} requests left of the day", seconds) if remaining <= @reserve
       end
 
       # The reason and the seconds of the halt after a status, nil for until #resume!.

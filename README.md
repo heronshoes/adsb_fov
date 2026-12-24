@@ -82,6 +82,16 @@ rescue AdsbFov::Sources::Api::Halted => e
 end
 ```
 
+`Sources::Api#remaining` tells the requests left of the day. The server tells them only without a
+key; with one they are counted in a file, for all the processes with the same cache directory. The
+count is of a day of UTC and 500 at most, as for an anonymous key; give the number of a better one:
+
+```ruby
+api = AdsbFov::Sources::Api.new(per_day: 1000)
+live = AdsbFov::Live.new(observer:, camera:, api:)
+api.remaining                         # => 997
+```
+
 The last position is some seconds old. After it the aircraft is taken to go straight on, for
 15 s at most (`Position#extrapolated?`).
 
